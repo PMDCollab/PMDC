@@ -1,40 +1,26 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using RogueElements;
-using RogueEssence.Data;
-using RogueEssence.Content;
-using RogueEssence.Dungeon;
-using RogueEssence.LevelGen;
-using RogueEssence;
+using DynamicData;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using PMDC.Data;
 using PMDC.Dungeon;
+using PMDC.LevelGen;
+using RogueElements;
+using RogueEssence;
+using RogueEssence.Content;
+using RogueEssence.Data;
+using RogueEssence.Dungeon;
+using RogueEssence.LevelGen;
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection.Metadata.Ecma335;
 
 namespace PMDC.Dev
 {
     public static class StrategyGuide
     {
         private const int TOTAL_CHUNKS = 60;
-
-        private static void WriteToWiki(string name, string content)
-        {
-            if (!Directory.Exists(PathMod.APP_PATH + "WIKI/"))
-                Directory.CreateDirectory(PathMod.APP_PATH + "WIKI/");
-
-            string endPath = Path.Join(PathMod.APP_PATH, "WIKI/", name + ".txt");
-            string endDirectory = Path.GetDirectoryName(endPath);
-
-            if (!Directory.Exists(endDirectory))
-                Directory.CreateDirectory(endDirectory);
-
-            using (var fstream = File.CreateText(endPath))
-            {
-                fstream.WriteLine(content);
-
-                fstream.Flush();
-                fstream.Close();
-            }
-        }
 
         private static void writeCSVGuide(string name, List<string[]> stats)
         {
@@ -233,29 +219,6 @@ namespace PMDC.Dev
                 writeHTMLGuide("Items", stats);
         }
 
-        public static void PrintItemWiki()
-        {
-            List<string> itemKeys = DataManager.Instance.DataIndices[DataManager.DataType.Item].GetOrderedKeys(true);
-            for (int ii = 0; ii < itemKeys.Count; ii++)
-            {
-                ProgressBar("Creating item pages...", "Done.", TOTAL_CHUNKS, ii, itemKeys.Count);
-                string key = itemKeys[ii];
-                ItemData entry = DataManager.Instance.GetItem(key);
-                if (entry.Released)
-                {
-                    string localName = entry.Name.ToLocal();
-                    string fileContent = "{{{{{1|ItemData}}}" +
-                        "\r\n|item_name=" + localName +
-                        "\r\n|sprite=" + entry.Sprite +
-                        "\r\n|item_id=" + key +
-                        "\r\n|is_edible=" + entry.ItemStates.Contains<EdibleState>() +
-                        "\r\n|value=" + entry.Price +
-                        "\r\n}}";
-
-                    WriteToWiki(localName + "/Data", fileContent);
-                }
-            }
-        }
 
         public static void PrintMoveGuide(bool csv)
         {
@@ -291,6 +254,7 @@ namespace PMDC.Dev
                 writeHTMLGuide("Moves", stats);
         }
 
+
         public static void PrintAbilityGuide(bool csv)
         {
             List<string[]> stats = new List<string[]>();
@@ -316,7 +280,7 @@ namespace PMDC.Dev
                 writeHTMLGuide("Abilities", stats);
         }
 
-        private static List<string> combineFloorRanges(HashSet<int> floors)
+        public static List<string> combineFloorRanges(HashSet<int> floors)
         {
             List<string> rangeStrings = new List<string>();
 

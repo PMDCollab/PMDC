@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using RogueElements;
 using RogueEssence;
@@ -25,30 +25,42 @@ namespace PMDC.Dungeon
 
         public override GameAction Think(Character controlledChar, bool preThink, IRandom rand)
         {
-            if (controlledChar.MemberTeam is ExplorerTeam)
+            if (!IncludeMoney)
             {
-                ExplorerTeam explorerTeam = (ExplorerTeam)controlledChar.MemberTeam;
-                if (explorerTeam.GetInvCount() >= explorerTeam.GetMaxInvSlots(ZoneManager.Instance.CurrentZone))
-                    return null;
-            }
-            else
-            {
-                //already holding an item
-                if (!String.IsNullOrEmpty(controlledChar.EquippedItem.ID))
+                if (DontWantItem(controlledChar))
                     return null;
             }
 
             return base.Think(controlledChar, preThink, rand);
         }
 
+        protected bool DontWantItem(Character controlledChar)
+        {
+            if (controlledChar.MemberTeam is ExplorerTeam)
+            {
+                ExplorerTeam explorerTeam = (ExplorerTeam)controlledChar.MemberTeam;
+                if (explorerTeam.GetInvCount() >= explorerTeam.GetMaxInvSlots(ZoneManager.Instance.CurrentZone))
+                    return true;
+            }
+            else
+            {
+                if (!String.IsNullOrEmpty(controlledChar.EquippedItem.ID))
+                    return true;
+            }
+            return false;
+        }
+
         protected override List<Loc> GetDestinations(Character controlledChar)
         {
             //get all tiles that are within the border of sight range, or within the border of the screen
-            Loc seen = Character.GetSightDims();
+            Loc seen = controlledChar.GetTileSightDims();
             Loc mapStart = controlledChar.CharLoc - seen;
             Loc mapSize = seen * 2 + new Loc(1);
+            bool dontWantItem = DontWantItem(controlledChar);
+
 
             List<Loc> loc_list = new List<Loc>();
+            
             //currently, CPU sight cheats by knowing items up to the bounds, instead of individual tiles at the border of FOV.
             //fix later
             foreach (MapItem item in ZoneManager.Instance.CurrentMap.Items)
@@ -60,9 +72,12 @@ namespace PMDC.Dungeon
                 }
                 else
                 {
+                    if (dontWantItem)
+                        continue;
                     if (item.Price > 0)
                         continue;
                 }
+                
                 if (ZoneManager.Instance.CurrentMap.InBounds(new Rect(mapStart, mapSize), item.TileLoc))
                     TryAddDest(controlledChar, loc_list, item.TileLoc);
             }

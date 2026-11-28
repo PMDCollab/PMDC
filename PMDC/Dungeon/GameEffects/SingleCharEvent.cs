@@ -108,7 +108,8 @@ namespace PMDC.Dungeon
 
                         foreach (Character character in ZoneManager.Instance.CurrentMap.ActiveTeam.Players)
                         {
-                            if (character.IsInSightBounds(testLoc))
+                            // Do not spawn anything within the screen of any active team member
+                            if (character.CanSeeScreenLoc(testLoc))
                                 return false;
                         }
 
@@ -195,7 +196,8 @@ namespace PMDC.Dungeon
 
                             foreach (Character character in ZoneManager.Instance.CurrentMap.ActiveTeam.Players)
                             {
-                                if (character.IsInSightBounds(testLoc))
+                                // Do not spawn anything within the screen of any active team member
+                                if (character.CanSeeScreenLoc(testLoc))
                                     return false;
                             }
 
@@ -1941,9 +1943,11 @@ namespace PMDC.Dungeon
 
         public int HPFraction;
 
-
+        /// <summary>
+        /// Leave blank to delete the item.
+        /// </summary>
         [JsonConverter(typeof(ItemConverter))]
-        [DataType(0, DataManager.DataType.Item, false)]
+        [DataType(0, DataManager.DataType.Item, true)]
         public string ChangeTo;
 
         public AutoReviveEvent() { ChangeTo = ""; }
