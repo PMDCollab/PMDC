@@ -3,6 +3,7 @@ using RogueEssence.Data;
 using RogueEssence.Dungeon;
 using System.Collections.Generic;
 using RogueEssence.Dev;
+using Newtonsoft.Json;
 
 namespace PMDC.Dungeon
 {
@@ -225,4 +226,41 @@ namespace PMDC.Dungeon
         public override GameplayState Clone() { return new CurerState(); }
     }
 
+    [Serializable]
+    public class ReviveState : ItemState
+    {
+        /// <summary>
+        /// Numerator of the fraction of HP that will be recovered upon revive
+        /// </summary>
+        public int HPNumerator;
+        /// <summary>
+        /// Denominator of the fraction of HP that will be recovered upon revive
+        /// </summary>
+        public int HPDenominator;
+        /// <summary>
+        /// Leave blank to delete the item.
+        /// </summary>
+        [JsonConverter(typeof(ItemConverter))]
+        [DataType(0, DataManager.DataType.Item, true)]
+        public string ChangeTo;
+        
+        public ReviveState() {
+            HPNumerator = 1;
+            HPDenominator = 1;
+            ChangeTo = "";
+        }
+        public ReviveState(int numer, int denom, string changeTo) : this()
+        {
+            HPNumerator = numer;
+            HPDenominator = denom;
+            ChangeTo = changeTo;
+        }
+        protected ReviveState(ReviveState other) : this()
+        {
+            HPNumerator = other.HPNumerator;
+            HPDenominator = other.HPDenominator;
+            ChangeTo = other.ChangeTo;
+        }
+        public override GameplayState Clone() { return new ReviveState(this); }
+    }
 }
