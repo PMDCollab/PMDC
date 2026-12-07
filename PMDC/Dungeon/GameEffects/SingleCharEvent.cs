@@ -1942,27 +1942,15 @@ namespace PMDC.Dungeon
         /// </summary>
         public bool DefaultYes;
 
-        public int HPFraction;
-
-        /// <summary>
-        /// Leave blank to delete the item.
-        /// </summary>
-        [JsonConverter(typeof(ItemConverter))]
-        [DataType(0, DataManager.DataType.Item, true)]
-        public string ChangeTo;
-
-        public AutoReviveEvent() { ChangeTo = ""; }
-        public AutoReviveEvent(bool askToUse, string changeTo, int hpFraction)
+        public AutoReviveEvent() { }
+        public AutoReviveEvent(bool askToUse)
         {
             AskToUse = askToUse;
-            ChangeTo = changeTo;
-            HPFraction = hpFraction;
         }
         protected AutoReviveEvent(AutoReviveEvent other)
         {
             AskToUse = other.AskToUse;
             DefaultYes = other.DefaultYes;
-            ChangeTo = other.ChangeTo;
         }
         public override GameEvent Clone() { return new AutoReviveEvent(this); }
 
@@ -1970,12 +1958,11 @@ namespace PMDC.Dungeon
         {
             ItemData entry = DataManager.Instance.GetItem(itemId);
 
-            foreach(SingleCharEvent effect in entry.OnDeaths.EnumerateInOrder())
+            foreach(ItemState effect in entry.ItemStates)
             {
-                if (effect is AutoReviveEvent)
+                if (effect is ReviveState)
                 {
-                    if (((AutoReviveEvent)effect).AskToUse == AskToUse)
-                        return true;
+                    return true;
                 }
             }
             return false;
@@ -2097,8 +2084,11 @@ namespace PMDC.Dungeon
 
             if (!String.IsNullOrEmpty(useIndex))
             {
+                ItemData entry = DataManager.Instance.GetItem(useIndex);
+                ReviveState reviveData = entry.ItemStates.Get<ReviveState>();
+
                 context.User.OnRemove();
-                context.User.HP = Math.Max(1, context.User.MaxHP / HPFraction);
+                context.User.HP = Math.Clamp(context.User.MaxHP * reviveData.HPNumerator / reviveData.HPDenominator, 1, context.User.MaxHP);
                 context.User.Dead = false;
                 context.User.DefeatAt = "";
 
@@ -2111,17 +2101,8 @@ namespace PMDC.Dungeon
                 DungeonScene.Instance.LogMsg(Text.FormatGrammar(new StringKey("MSG_REVIVE").ToLocal(), context.User.GetDisplayName(false)));
 
 
-                ItemData entry = DataManager.Instance.GetItem(useIndex);
 
-                string changeTo = "";
-                foreach (SingleCharEvent effect in entry.OnDeaths.EnumerateInOrder())
-                {
-                    if (effect is AutoReviveEvent)
-                    {
-                        changeTo = ((AutoReviveEvent)effect).ChangeTo;
-                        break;
-                    }
-                }
+                string changeTo = reviveData.ChangeTo;
 
                 //change the revival item to a plain item
                 //find the first one not sticky
@@ -2130,7 +2111,7 @@ namespace PMDC.Dungeon
                 {
                     if (!String.IsNullOrEmpty(changeTo))
                     {
-                        context.User.EquippedItem.ID = ChangeTo;
+                        context.User.EquippedItem.ID = changeTo;
                         yield return CoroutineManager.Instance.StartCoroutine(context.User.EquipItem(context.User.EquippedItem));
                     }
                     else
@@ -2142,23 +2123,13 @@ namespace PMDC.Dungeon
                     if (!String.IsNullOrEmpty(changeTo))
                     {
                         InvItem oldItem = new InvItem(team.GetInv(useSlot).ID);
-                        team.GetInv(useSlot).ID = ChangeTo;
+                        team.GetInv(useSlot).ID = changeTo;
                         team.UpdateInv(oldItem, team.GetInv(useSlot));
                     }
                     else
                         team.RemoveFromInv(useSlot);
                 }
 
-            }
-        }
-
-
-        [OnDeserialized]
-        internal void OnDeserializedMethod(StreamingContext context)
-        {
-            if (Serializer.OldVersion < new Version(0, 8, 4))
-            {
-                HPFraction = 1;
             }
         }
     }
